@@ -45,6 +45,8 @@ Simulador funcional, en un único archivo HTML/CSS/JS, de la minicomputadora cub
 
 No requiere instalación ni dependencias. Abre el archivo **`CIDmulatorCID201B.html`** en un navegador moderno (Chrome, Firefox, Edge o Safari). O ir a este vínculo: <https://maikelsz.github.io/CIDmulatorCID201B/CIDmulatorCID201B.html>
 
+Para un video sobre la historia de la computadora: <https://www.youtube.com/watch?v=aP8UjYiDXfo>
+
 **Primeros pasos recomendados:**
 
 1. Gira la **llave** del panel izquierdo hacia arriba, hasta la posición **LISTA**.
