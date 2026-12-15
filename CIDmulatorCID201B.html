@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<title>CIDmulator CID 201-B v0.17.0</title>
+<title>CIDmulator CID 201-B v0.19.1</title>
 <style>
 
      /* =========================================================================
@@ -820,7 +820,7 @@
      }
 
         /* Estados de las Teclas */
-        .tt-key:active, .tt-key.pressed, .tt-key.fixed, .tt-reglet .tt-key.active-setting {
+        .tt-key:active, .tt-key.pressed, .tt-key.cpu-pressed, .tt-key.fixed, .tt-reglet .tt-key.active-setting {
             filter: brightness(.72);
             background: linear-gradient(to bottom, #8a8a8a, #606060);
             box-shadow: inset 0 2px 4px rgba(0,0,0,.7);
@@ -1251,6 +1251,25 @@
              width: 16px;
              height: 14px;
              display: block;
+         }
+
+         .sb-uab-btn {
+             width: auto;
+             min-width: 42px;
+             padding: 0 7px;
+             font-size: 10px;
+             font-weight: 700;
+             letter-spacing: .3px;
+             gap: 0;
+         }
+
+         .sb-uab-btn .lbl {
+             color: #88aaff;
+             font-weight: 700;
+         }
+
+         .sb-uab-btn:not(.active) .lbl {
+             color: #667799;
          }
 
          .sb-reset-btn {
@@ -2070,7 +2089,6 @@
                     <span class="lbl">CAM:</span><span id="st-prot-campo">~~~</span>
                     <span class="lbl">ZON:</span><span id="st-prot-zona">~~~</span>
                 </span>
-                <span class="sb-field" id="sb-mode"><span class="lbl">Modo:</span><span id="st-mode">CONTINUO</span></span>
                 <span id="sb-speed">
                     <span class="lbl">Vel:</span>
                     <button class="speed-btn" data-speed="1">1</button>
@@ -2079,7 +2097,6 @@
                     <button class="speed-btn active" data-speed="100000">MAX</button>
                     <span id="st-speed">100k/s</span>
                 </span>
-                <span class="sb-field" id="sb-state"><span class="lbl">Estado:</span><span id="st-state">APAGADO</span></span>
                 <span class="sb-periph">
                     <button class="sb-icon-btn" id="btn-load" title="Cargar programa compilado (.lstb)">
                         <svg viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="1.6">
@@ -2133,6 +2150,10 @@
                             <rect x="10" y="16" width="3" height="3" rx="1" />
                             <rect x="17" y="16" width="3" height="3" rx="1" />
                         </svg>
+                    </button>
+                    <button class="sb-icon-btn sb-uab-btn" id="btn-uab" type="button" role="switch" aria-checked="true"
+                            title="Unidad Aritmética Binaria conectada. Clic para desconectarla; con la UAB desconectada, 6551/6552/6554 vuelven a ser SIY/POY/PUY.">
+                        <span class="lbl">UAB</span>
                     </button>
                     <button class="sb-icon-btn" id="btn-mm" title="Mapa de memoria">
                         <svg viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="3" width="20" height="14" rx="1" /><line x1="2" y1="7" x2="22" y2="7" /><line x1="2" y1="11" x2="22" y2="11" /><line x1="2" y1="15" x2="22" y2="15" /></svg>
@@ -2377,18 +2398,26 @@
 
                 <div class="help-content" id="help-panel-uab" role="tabpanel" aria-labelledby="help-tab-uab" data-help-panel="uab">
                     <h3>Unidad Aritmética Binaria (UAB)</h3>
-                    <p class="help-note"><b>No implementada en esta versión.</b> Esta pestaña describe el hardware histórico documentado; el emulador todavía no ejecuta las instrucciones 65xx.</p>
+                    <p class="help-note"><b>Fase 2 completa.</b> La UAB ejecuta enteros de simple y doble precisión, flotantes de 36 bits, conversiones y el repertorio de control. Se conecta o desconecta con el botón <b>UAB</b> de la barra de estado (pulsado = conectada); no tiene panel propio.</p>
                     <p>La UAB era un periférico de alta velocidad conectado a través de la Unidad de Enlace, no formaba parte de la CPU. Tenía su propio acumulador («AC»): la CPU buscaba los operandos, disparaba la operación y leía el resultado. Sus instrucciones ocupan el rango octal <b>65xx</b>.</p>
-                    <p>La dirección del operando se coloca en la palabra <b>siguiente</b> a la instrucción y el <b>RCD</b> selecciona el módulo. Formatos: entero simple (12 bits), entero doble (24 bits) y flotante (36 bits: 28 de mantisa y 8 de exponente).</p>
+                    <p>La dirección del operando se coloca en la palabra <b>siguiente</b> a la instrucción y el <b>RCD</b> selecciona el módulo. Formatos: entero simple (12 bits), entero doble (24 bits) y flotante (36 bits: 28 de mantisa y 8 de exponente). En el entero doble, la palabra baja va en la dirección del operando y la alta en la siguiente; el signo es el bit 11 de la palabra alta.</p>
+                    <p><b>Flotante de 36 bits:</b> mantisa en los bits 35-8 (signo en 35, magnitud en 34-8) y exponente en los bits 7-0 (signo en 7, magnitud en 6-0), ambos signo-magnitud. La mantisa normalizada tiene el bit 34 a 1; <code>AC = 0</code> es el cero canónico. En memoria ocupa tres palabras: la baja en la dirección del operando y las dos siguientes hacia arriba. El valor es <code>(-1)^s · (M / 2^27) · 2^E</code>, con <code>-127 ≤ E ≤ 127</code>; el mínimo normalizado es <code>2^-128</code> y el rango es <code>-2^127 ≤ X &lt; 2^127</code>.</p>
+                    <p><b>Redondeo y errores:</b> los resultados se truncan hacia cero a 27 bits de mantisa, sin redondeo. Un resultado flotante fuera de rango enciende overflow y deja el <code>AC</code> intacto; un resultado por debajo del mínimo enciende underflow, deja <code>AC = 0</code> y no cuenta como error. Un operando no normalizado, una contradicción de formato o una división por cero abortan sin tocar el <code>AC</code>. <code>ABPEN</code> convierte la parte entera a entero doble (truncando hacia cero; si no cabe, avisa y envuelve a 24 bits) y <code>ABNOR</code> normaliza un entero de 36 bits a flotante (truncando los bits bajos).</p>
+                    <p><b>Conexión:</b> con la UAB conectada, <code>6551</code>, <code>6552</code> y <code>6554</code> son <code>ABRFL</code>, <code>ABMFL</code> y <code>ABDVF</code>; el punto Y (<code>SIY</code>/<code>POY</code>/<code>PUY</code>) solo está disponible al desconectar la UAB. Sin <b>ENLACE</b> las instrucciones <code>65xx</code> se ignoran. Apagar o reiniciar la CPU no borra el estado de la UAB.</p>
 
                     <h4>Registro de Estado (RE), 12 bits</h4>
                     <table>
                         <tr><th>Bits</th><th>Función</th></tr>
-                        <tr><td>0-3</td><td>Error matemático: overflow, división por cero, flotante no normalizado y underflow.</td></tr>
-                        <tr><td>4-5</td><td>Underflow (UAB a 0) y formato del dato: 0 entero, 1 flotante.</td></tr>
-                        <tr><td>6</td><td>Cambio de RCD: el operando multi-palabra empezó y terminó en módulos distintos.</td></tr>
+                        <tr><td>0</td><td>Overflow.</td></tr>
+                        <tr><td>1</td><td>División por cero (no altera el AC).</td></tr>
+                        <tr><td>2</td><td>Flotante no normalizado.</td></tr>
+                        <tr><td>3</td><td>Contradicción de formato.</td></tr>
+                        <tr><td>4</td><td>Underflow: el AC de la UAB pasa a 0, sin encender el indicador de error.</td></tr>
+                        <tr><td>5</td><td>Formato del dato: 0 entero, 1 flotante.</td></tr>
+                        <tr><td>6</td><td>Cambio de RCD: el operando multi-palabra empezó y terminó en módulos distintos; el RCD de la CPU no cambia.</td></tr>
                         <tr><td>7-11</td><td>Trampa de instrucción: los 5 bits menos significativos de la operación que falló.</td></tr>
                     </table>
+                    <p>Los bits 0-3 encienden el indicador de error y cargan la trampa; el bit 4 (underflow) no. La trampa queda bloqueada hasta <code>ABLRE</code> o <code>ABLGE</code>.</p>
 
                     <h4>Repertorio 65xx</h4>
                     <table>
@@ -2426,7 +2455,9 @@
                         <tr><td><b>6576</b></td><td>ABNOP</td><td>No operar</td></tr>
                         <tr><td><b>6577</b></td><td>ABMAD</td><td>Mantiene el depósito: se conserva «AC»</td></tr>
                     </table>
-                    <p>(1) Requieren la dirección del operando en la palabra siguiente. (3) Trabajan solo sobre el «AC» y no llevan parámetro. (4) El listado histórico repite <code>ABSFL</code> en 6553; por el patrón <code>ABDES</code>/<code>ABDEM</code>, aquí se rotula <code>ABDFL</code> (depósito).</p>
+                    <p>(1) Requieren la dirección del operando en la palabra siguiente. (3) Trabajan solo sobre el «AC» y no llevan parámetro. (4) La fuente histórica actualizada (2026-12-13) ya rotula 6553 como <code>ABDFL</code> (depósito), que es el nemotécnico implementado.</p>
+                    <p><b>Estado en v0.19.1:</b> operan <code>6540</code>-<code>6556</code> (enteros simples y dobles, flotantes y conversiones) y el control <code>6557</code>, <code>6560</code>-<code>6570</code> y <code>6572</code>-<code>6576</code>. <code>ABIAO</code> (<code>6571</code>) y <code>ABMAD</code> (<code>6577</code>) se reconocen sin efecto hasta que exista semántica documentada.</p>
+                    <p><b>LIG 7002:</b> con la UAB conectada hace la misma limpieza que <code>ABLGE</code> (<code>AC</code>, <code>RE</code> e <code>IE</code> a cero) y además borra la interrupción pendiente y pone <code>EN = 0</code>. Con la UAB desconectada solo actúa sobre la pendiente y <code>EN</code>; conserva el estado interno de la UAB.</p>
                 </div>
 
                 <div class="help-content" id="help-panel-perifericos" role="tabpanel" aria-labelledby="help-tab-perifericos" data-help-panel="perifericos">
@@ -2438,7 +2469,7 @@
                     <ul>
                         <li><b>LOCAL:</b> Escribe en el papel, pero no habla con la computadora.</li>
                         <li><b>COMPUTER:</b> Todo lo que escribes se envía a la computadora. Si quieres ver la letra en el papel, la computadora debe devolvértela (prueba el programa <i>Hola Mundo</i> de la tecla B, ENB).</li>
-                        <li>Usa <b>ВР</b> o la tecla <b>Shift</b> para cambiar entre mayúsculas y minúsculas. La tecla <b>←</b> borra el último carácter.</li>
+                        <li>Usa <b>ВР</b> o la tecla <b>Shift</b> para cambiar entre mayúsculas y minúsculas. La tecla <b>←</b> borra el último carácter. Cuando la computadora imprime por <b>TAP</b>, la tecla correspondiente se hunde brevemente en el teclado, igual que en el Ricoh.</li>
                     </ul>
 
                     <h4>2. Consola Ricoh 3000 (ISO-3000)</h4>
@@ -2626,7 +2657,7 @@
         switchesDato: new Array(3).fill(false),  // Interruptores físicos de DATO
         switchesInstr: new Array(3).fill(false), // Interruptores físicos de INSTRUCCION
         // enlacePower = Unidad de Enlace (ENLACE); S.EN es el Registro de Enlace.
-        power: false, running: false, enlacePower: false, state: 'APAGADO', mode: 0, altoType: null,
+        power: false, running: false, enlacePower: false, uabPresent: true, state: 'APAGADO', mode: 0, altoType: null,
         protMode: 0, protCampo: [1, 1, 1], protZona: [1, 1, 1], violMem: false,
         faltaAlim: 1, // 1 = permite interrupción (arriba/medio), 0 = bloquea (abajo)
         interruptPending: false, interruptEnable: false, intMode: 0,
@@ -2674,6 +2705,16 @@
     };
 
     const MM = { isOpen: false, refreshTimer: null, cpFocus: false, module: 0, seguimiento: true };
+
+    // La UAB es un periférico externo, independiente de la CPU. Su AC es de
+    // 36 bits y se guarda como BigInt sin signo; el AC de la CPU sigue siendo
+    // el número de 12 bits de S.AC.
+    const UAB = {
+        AC: 0n,
+        RE: 0,             // 12 bits: 0-3 error, 4 underflow, 5 formato, 6 RCD, 7-11 trampa
+        trapLocked: false, // la trampa no se sobrescribe hasta ABLRE/ABLGE
+        pending: null      // { instr } mientras se espera el ciclo CUAB
+    };
 
     let autoTimer = null;
     let currentSpeed = 100000;
@@ -2881,7 +2922,14 @@
         S.CP = mask12(S.CP + 1);
         const op = (S.ir >> 9) & 0x7;
         if (op === 7 && (S.ir & 0xFFF) === 0o7700) { S.vpp = true; S.cycle = 'CD'; return; }
-        if (op === 6) handleIO(S.ir); else handleMicro(S.ir & 0xFFF);
+        if (op === 6) {
+            // handleIO devuelve true cuando la UAB deja pendiente el ciclo
+            // CUAB (instrucción con la dirección del operando en la palabra
+            // siguiente). En ese caso no se programa todavía el ciclo próximo.
+            if (handleIO(S.ir)) return;
+        } else {
+            handleMicro(S.ir & 0xFFF);
+        }
         if (S.armed) scheduleNext();
     }
 
@@ -2920,7 +2968,8 @@
             case 'CI': doCI(); break; case 'CM': doCM(); break;
             case 'CD': doCD(); break; case 'CO': doCO(); break;
             case 'CV': doCV(); break; case 'INT1': doINT1(); break;
-            case 'INT2': doINT2(); break; default: scheduleNext(); break;
+            case 'INT2': doINT2(); break; case 'CUAB': doCUAB(); break;
+            default: scheduleNext(); break;
         }
     }
 
@@ -3003,7 +3052,18 @@
         if (LAC) S.AC = 0; if (LEN) S.EN = 0; if (CEN) S.EN = S.EN ? 0 : 1;
         if (CAC) S.AC = (~S.AC) & 0xFFF;
         if (IAC) { const s = S.AC + 1; S.AC = s & 0xFFF; if (s > 0xFFF) S.EN = 1; }
-        if (LIG) { S.interruptPending = false; S.EN = 0; }
+        if (LIG) {
+            S.interruptPending = false;
+            S.EN = 0;
+            // La fuente histórica equipara LIG 7002 con ABLGE. Solo se
+            // aplica a la UAB si el periférico está conectado; desconectado,
+            // conserva su estado aislado (D15).
+            if (S.uabPresent) {
+                UAB.AC = 0n;
+                uabClearRE(false);
+                S.interruptEnable = false;
+            }
+        }
         if (ORI) S.AC = mask12(S.AC | getSwitchValue());
     }
 
@@ -3182,10 +3242,19 @@
         setText('st-sw-dato', String(getSwitchValue3(S.switchesDato)));
         setText('st-sw-instr', String(getSwitchValue3(S.switchesInstr)));
         setText('st-sw', toOctal(getSwitchValue()));
-        setText('st-mode', ['CONTINUO', 'CICLO', 'PASO'][S.mode]);
-        setText('st-state', (S.state === 'ALTO' && S.altoType) ? `ALTO (${S.altoType})` : S.state);
         const btnReset = document.getElementById('btn-soft-reset');
         if (btnReset) btnReset.disabled = !S.power;
+        renderUABSwitch();
+    }
+
+    function renderUABSwitch() {
+        const btn = document.getElementById('btn-uab');
+        if (!btn) return;
+        btn.classList.toggle('active', S.uabPresent);
+        btn.setAttribute('aria-checked', S.uabPresent ? 'true' : 'false');
+        btn.title = S.uabPresent
+            ? 'Unidad Aritmética Binaria conectada. Clic para desconectarla; con la UAB desconectada, 6551/6552/6554 vuelven a ser SIY/POY/PUY.'
+            : 'Unidad Aritmética Binaria desconectada. Clic para conectarla; 6540-6577 pasan a ser instrucciones de la UAB.';
     }
 
     function renderTeleIndicators() {
@@ -3236,13 +3305,470 @@
     requestAnimationFrame(uiPump);
 
     /* =========================================================================
+       4.5 UNIDAD ARITMÉTICA BINARIA (UAB)
+       ========================================================================= */
+    const RE_OVERFLOW = 0x001;
+    const RE_DIV0     = 0x002;
+    const RE_FLOAT    = 0x004;
+    const RE_FORMAT   = 0x008;
+    const RE_UNDER    = 0x010;
+    const RE_FMT_BIT  = 0x020;
+    const RE_RCD      = 0x040;
+    const RE_TRAP     = 0xF80;  // bits 7-11
+    const RE_ERR_MASK = 0x00F;  // solo los errores 0-3 encienden el indicador
+    const UAB_MASK36  = (1n << 36n) - 1n;
+    const UAB_MANT_MASK = (1n << 27n) - 1n;  // magnitud de la mantisa (D4)
+    const UAB_MANT_MOD  = 1n << 27n;
+    const UAB_MANT_HIGH = 1n << 26n;         // bit normalizado de la mantisa
+
+    function uabWrap(value, bits) {
+        return value & ((1n << BigInt(bits)) - 1n);
+    }
+
+    // Interpreta `bits` bits en complemento a dos.
+    function uabSigned(value, bits) {
+        const mod = 1n << BigInt(bits);
+        const v = value & (mod - 1n);
+        return (v & (mod >> 1n)) ? v - mod : v;
+    }
+
+    // Extiende un entero de `bits` bits al AC de 36 bits.
+    function uabSignExtend(value, bits) {
+        return uabWrap(uabSigned(value, bits), 36);
+    }
+
+    function uabFits(value, bits) {
+        const lim = 1n << BigInt(bits - 1);
+        return value >= -lim && value < lim;
+    }
+
+    function uabHasError() { return (UAB.RE & RE_ERR_MASK) !== 0; }
+
+    function uabSetError(mask, instr) {
+        UAB.RE = (UAB.RE | mask) & 0xFFF;
+        if (!UAB.trapLocked) {
+            UAB.RE = (UAB.RE & ~RE_TRAP) | ((instr & 0x1F) << 7);
+            UAB.trapLocked = true;
+        }
+    }
+
+    function uabSetUnderflow() {
+        // El underflow deja el AC de la UAB a cero, pero no es error ni
+        // carga la trampa (D2).
+        UAB.RE = (UAB.RE | RE_UNDER) & 0xFFF;
+        UAB.AC = 0n;
+    }
+
+    function uabClearRE(keepFormat) {
+        UAB.RE = keepFormat ? (UAB.RE & RE_FMT_BIT) : 0;
+        UAB.trapLocked = false;
+    }
+
+    function uabTrap() { return (UAB.RE >> 7) & 0x1F; }
+
+    function uabBase(param) {
+        return ((S.RCD & 0x7) << 12) | (param & 0xFFF);
+    }
+
+    function uabNoteCrossing(base, count) {
+        if ((((base + count - 1) & 0x7FFF) >> 12) !== ((base & 0x7FFF) >> 12)) {
+            UAB.RE = (UAB.RE | RE_RCD) & 0xFFF;
+        }
+    }
+
+    // Lee little-endian desde (RCD<<12)|dirección. Las palabras consecutivas
+    // envuelven al llegar al final de la memoria y el cruce enciende RE bit 6.
+    function uabReadWords(base, count) {
+        let value = 0n;
+        for (let i = 0; i < count; i++) {
+            value |= BigInt(S.memory[(base + i) & 0x7FFF] & 0xFFF) << BigInt(12 * i);
+        }
+        uabNoteCrossing(base, count);
+        return value;
+    }
+
+    function uabWriteWords(base, count, value) {
+        for (let i = 0; i < count; i++) {
+            S.memory[(base + i) & 0x7FFF] = Number((value >> BigInt(12 * i)) & 0xFFFn);
+        }
+        uabNoteCrossing(base, count);
+    }
+
+    // Las operaciones enteras exigen que el AC esté en formato entero.
+    function uabRequireInteger(instr) {
+        if (UAB.RE & RE_FMT_BIT) {
+            uabSetError(RE_FORMAT, instr);
+            return false;
+        }
+        return true;
+    }
+
+    function uabBinarySimple(instr, param, kind) {
+        if (!uabRequireInteger(instr)) return;
+        const b = uabSigned(uabReadWords(uabBase(param), 1), 12);
+        const a = uabSigned(UAB.AC, 36);
+        const r = kind === 'add' ? a + b : kind === 'sub' ? a - b : a * b;
+        if (!uabFits(r, 12)) uabSetError(RE_OVERFLOW, instr);
+        UAB.AC = uabSignExtend(r, 12);
+        UAB.RE &= ~RE_FMT_BIT;
+    }
+
+    function uabDepositSimple(instr, param) {
+        if (!uabRequireInteger(instr)) return;
+        const a = uabSigned(UAB.AC, 36);
+        if (!uabFits(a, 12)) uabSetError(RE_OVERFLOW, instr);
+        // Aunque no quepa, el depósito se realiza con los 12 bits bajos.
+        uabWriteWords(uabBase(param), 1, uabWrap(a, 12));
+        UAB.AC = 0n;
+        UAB.RE &= ~RE_FMT_BIT;
+    }
+
+    function uabBinaryDouble(instr, param, kind) {
+        if (!uabRequireInteger(instr)) return;
+        const b = uabSigned(uabReadWords(uabBase(param), 2), 24);
+        const a = uabSigned(UAB.AC, 36);
+        const r = kind === 'add' ? a + b : kind === 'sub' ? a - b : a * b;
+        if (!uabFits(r, 24)) uabSetError(RE_OVERFLOW, instr);
+        UAB.AC = uabSignExtend(r, 24);
+        UAB.RE &= ~RE_FMT_BIT;
+    }
+
+    function uabDepositDouble(instr, param) {
+        if (!uabRequireInteger(instr)) return;
+        const a = uabSigned(UAB.AC, 36);
+        if (!uabFits(a, 24)) uabSetError(RE_OVERFLOW, instr);
+        // Igual que ABDES: si no cabe, avisa pero deposita los 24 bits bajos.
+        uabWriteWords(uabBase(param), 2, uabWrap(a, 24));
+        UAB.AC = 0n;
+        UAB.RE &= ~RE_FMT_BIT;
+    }
+
+    /* ---------------------------------------------------------------------
+       Flotantes de 36 bits (D4): mantisa 35..8 y exponente 7..0, ambos
+       signo-magnitud. El valor es (-1)^s * (M / 2^27) * 2^E.
+       --------------------------------------------------------------------- */
+
+    function uabFloatParts(raw) {
+        return {
+            sign: ((raw >> 35n) & 1n) === 1n,
+            m: (raw >> 8n) & UAB_MANT_MASK,
+            e: (Number(raw & 0xFFn) & 0x80)
+                ? -(Number(raw & 0x7Fn))
+                : Number(raw & 0x7Fn)
+        };
+    }
+
+    function uabFloatRaw(negative, m, exponent) {
+        const sign = negative ? (1n << 35n) : 0n;
+        const exp = exponent < 0
+            ? BigInt(0x80 | ((-exponent) & 0x7F))
+            : BigInt(exponent & 0x7F);
+        return (sign | ((m & UAB_MANT_MASK) << 8n) | exp) & UAB_MASK36;
+    }
+
+    // Un flotante válido es cero (AC = 0) o tiene la mantisa normalizada.
+    function uabFloatIsNormalized(raw) {
+        if (raw === 0n) return true;
+        const m = (raw >> 8n) & UAB_MANT_MASK;
+        return m !== 0n && (m & UAB_MANT_HIGH) !== 0n;
+    }
+
+    function uabRequireFloat(instr) {
+        if (!(UAB.RE & RE_FMT_BIT)) {
+            uabSetError(RE_FORMAT, instr);
+            return false;
+        }
+        if (!uabFloatIsNormalized(UAB.AC)) {
+            uabSetError(RE_FLOAT, instr);
+            return false;
+        }
+        return true;
+    }
+
+    function uabReadFloat(instr, param) {
+        const raw = uabReadWords(uabBase(param), 3);
+        if (!uabFloatIsNormalized(raw)) {
+            uabSetError(RE_FLOAT, instr);
+            return null;
+        }
+        return raw;
+    }
+
+    function uabCommitFloat(raw) {
+        if (raw !== null) UAB.AC = raw;
+        UAB.RE = (UAB.RE | RE_FMT_BIT) & 0xFFF;
+    }
+
+    // Ajusta la magnitud a 27 bits. Devuelve null si hubo overflow o
+    // underflow; en underflow deja el AC a cero (D6).
+    function uabNormalizeFloat(instr, negative, mag, exponent) {
+        while (mag >= UAB_MANT_MOD) { mag >>= 1n; exponent++; }
+        while (mag < UAB_MANT_HIGH) { mag <<= 1n; exponent--; }
+        if (exponent > 127) {
+            uabSetError(RE_OVERFLOW, instr);
+            return null;
+        }
+        if (exponent < -127) {
+            uabSetUnderflow();
+            return null;
+        }
+        return uabFloatRaw(negative, mag, exponent);
+    }
+
+    function uabAddFloat(instr, param, subtract) {
+        if (!uabRequireFloat(instr)) return;
+        const rawB = uabReadFloat(instr, param);
+        if (rawB === null) return;
+        const a = uabFloatParts(UAB.AC);
+        const b = uabFloatParts(rawB);
+        const bSign = b.sign !== subtract;
+
+        if (a.m === 0n && b.m === 0n) { uabCommitFloat(0n); return; }
+        if (a.m === 0n) { uabCommitFloat(uabFloatRaw(bSign, b.m, b.e)); return; }
+        if (b.m === 0n) { uabCommitFloat(uabFloatRaw(a.sign, a.m, a.e)); return; }
+
+        // Alinea al mayor exponente y opera con mantisas con signo. La
+        // división de BigInt trunca hacia cero, como el resto de la UAB.
+        const exponent = Math.max(a.e, b.e);
+        let sa = a.sign ? -a.m : a.m;
+        let sb = bSign ? -b.m : b.m;
+        if (a.e < exponent) sa /= (1n << BigInt(exponent - a.e));
+        if (b.e < exponent) sb /= (1n << BigInt(exponent - b.e));
+
+        const sum = sa + sb;
+        if (sum === 0n) { uabCommitFloat(0n); return; }
+        const negative = sum < 0n;
+        const mag = negative ? -sum : sum;
+        uabCommitFloat(uabNormalizeFloat(instr, negative, mag, exponent));
+    }
+
+    function uabMultiplyFloat(instr, param) {
+        if (!uabRequireFloat(instr)) return;
+        const rawB = uabReadFloat(instr, param);
+        if (rawB === null) return;
+        const a = uabFloatParts(UAB.AC);
+        const b = uabFloatParts(rawB);
+        if (a.m === 0n || b.m === 0n) { uabCommitFloat(0n); return; }
+
+        const negative = a.sign !== b.sign;
+        // (M1 * M2) / 2^27 deja una mantisa de 27 o 28 bits.
+        const mag = (a.m * b.m) >> 27n;
+        uabCommitFloat(uabNormalizeFloat(instr, negative, mag, a.e + b.e));
+    }
+
+    function uabDivideFloat(instr, param) {
+        if (!uabRequireFloat(instr)) return;
+        const rawB = uabReadFloat(instr, param);
+        if (rawB === null) return;
+        const a = uabFloatParts(UAB.AC);
+        const b = uabFloatParts(rawB);
+
+        if (b.m === 0n) { uabSetError(RE_DIV0, instr); return; }
+        if (a.m === 0n) { uabCommitFloat(0n); return; }
+
+        const negative = a.sign !== b.sign;
+        // (M1 * 2^27) / M2 deja un cociente en (2^26, 2^28].
+        let mag = (a.m << 27n) / b.m;
+        let exponent = a.e - b.e;
+        if (mag >= UAB_MANT_MOD) { mag >>= 1n; exponent++; }
+        uabCommitFloat(uabNormalizeFloat(instr, negative, mag, exponent));
+    }
+
+    function uabDepositFloat(instr, param) {
+        if (!(UAB.RE & RE_FMT_BIT)) {
+            uabSetError(RE_FORMAT, instr);
+            return;
+        }
+        uabWriteWords(uabBase(param), 3, UAB.AC);
+        UAB.AC = 0n;
+        UAB.RE = (UAB.RE | RE_FMT_BIT) & 0xFFF;
+    }
+
+    // ABPEN: parte entera del flotante a entero doble (truncando hacia cero).
+    // Si no cabe en 24 bits avisa y envuelve, como las operaciones enteras.
+    function uabFloatToDouble(instr) {
+        if (!(UAB.RE & RE_FMT_BIT)) {
+            uabSetError(RE_FORMAT, instr);
+            return;
+        }
+        if (!uabFloatIsNormalized(UAB.AC)) {
+            uabSetError(RE_FLOAT, instr);
+            return;
+        }
+        if (UAB.AC === 0n) {
+            UAB.AC = 0n;
+            UAB.RE &= ~RE_FMT_BIT;
+            return;
+        }
+
+        const f = uabFloatParts(UAB.AC);
+        let ip;
+        if (f.e >= 27) ip = f.m << BigInt(f.e - 27);
+        else if (f.e >= 0) ip = f.m >> BigInt(27 - f.e);
+        else ip = 0n;
+        if (f.sign) ip = -ip;
+
+        if (!uabFits(ip, 24)) uabSetError(RE_OVERFLOW, instr);
+        UAB.AC = uabSignExtend(ip, 24);
+        UAB.RE &= ~RE_FMT_BIT;
+    }
+
+    // ABNOR: entero de 36 bits a flotante normalizado. El exponente máximo
+    // de una entrada de 36 bits es 36, así que no puede desbordar el rango.
+    function uabIntegerToFloat(instr) {
+        if (UAB.RE & RE_FMT_BIT) {
+            uabSetError(RE_FORMAT, instr);
+            return;
+        }
+        const value = uabSigned(UAB.AC, 36);
+        if (value === 0n) {
+            UAB.AC = 0n;
+            UAB.RE = (UAB.RE | RE_FMT_BIT) & 0xFFF;
+            return;
+        }
+
+        const negative = value < 0n;
+        const mag = negative ? -value : value;
+        let top = 0;
+        for (let v = mag; v > 1n; v >>= 1n) top++;
+        const exponent = top + 1;
+        const m = top > 26
+            ? mag >> BigInt(top - 26)
+            : mag << BigInt(26 - top);
+
+        UAB.AC = uabFloatRaw(negative, m, exponent);
+        UAB.RE = (UAB.RE | RE_FMT_BIT) & 0xFFF;
+    }
+
+    function uabIsZero() { return UAB.AC === 0n; }
+    function uabIsNegative() { return ((UAB.AC >> 35n) & 1n) === 1n; }
+
+    // Recibe la instrucción 65xx ya decodificada. Devuelve true si deja
+    // pendiente el ciclo CUAB (instrucciones con parámetro).
+    function handleUAB(instr) {
+        const op = instr & 0xFFF;
+        switch (op) {
+            // Operaciones con la dirección del operando en la palabra siguiente.
+            case 0o6540: case 0o6541: case 0o6542: case 0o6543:
+            case 0o6544: case 0o6545: case 0o6546: case 0o6547:
+            case 0o6550: case 0o6551: case 0o6552: case 0o6553: case 0o6554:
+                UAB.pending = { instr: op };
+                S.cycle = 'CUAB';
+                return true;
+
+            case 0o6557: // ABPPI: VEA a sí misma, sin pasar a ALTO.
+                S.CP = S.icp & 0xFFF;
+                break;
+
+            case 0o6560: // ABLAC: 0 → AC; no cambia el bit de formato.
+                UAB.AC = 0n;
+                break;
+
+            case 0o6561: // ABSNE: salta si no hay error (bits 0-3).
+                if (!uabHasError()) S.CP = mask12(S.CP + 1);
+                break;
+
+            case 0o6562: // ABSSC: salta si AC = 0.
+                if (uabIsZero()) S.CP = mask12(S.CP + 1);
+                break;
+            case 0o6563: // ABSNC: salta si AC ≠ 0.
+                if (!uabIsZero()) S.CP = mask12(S.CP + 1);
+                break;
+            case 0o6564: // ABSSN: salta si AC < 0.
+                if (uabIsNegative()) S.CP = mask12(S.CP + 1);
+                break;
+            case 0o6565: // ABSNN: salta si AC ≥ 0.
+                if (!uabIsNegative()) S.CP = mask12(S.CP + 1);
+                break;
+            case 0o6566: // ABSNP: salta si AC ≤ 0.
+                if (uabIsZero() || uabIsNegative()) S.CP = mask12(S.CP + 1);
+                break;
+            case 0o6567: // ABSSP: salta si AC > 0.
+                if (!uabIsZero() && !uabIsNegative()) S.CP = mask12(S.CP + 1);
+                break;
+
+            case 0o6570: // ABLGE: AC, RE e IE ← 0; no borra la pendiente.
+                UAB.AC = 0n;
+                uabClearRE(false);
+                S.interruptEnable = false;
+                break;
+
+            case 0o6571: // ABIAO: diferida (D5); se reconoce sin efecto.
+                break;
+
+            case 0o6572: // ABTRE: RE OR AC → AC (RE solo ocupa los 12 bits bajos).
+                UAB.AC = (UAB.AC | BigInt(UAB.RE)) & UAB_MASK36;
+                break;
+
+            case 0o6573: // ABLRE: limpia RE excepto el bit de formato.
+                uabClearRE(true);
+                break;
+
+            case 0o6574: // ABCIN: activa la interrupción.
+                S.interruptEnable = true;
+                break;
+            case 0o6575: // ABDIN: desactiva la interrupción sin borrar la pendiente.
+                S.interruptEnable = false;
+                break;
+
+            case 0o6576: // ABNOP
+                break;
+
+            case 0o6577: // ABMAD: diferida (D5); se reconoce sin efecto.
+                break;
+
+            default:
+                break;
+        }
+        return false;
+    }
+
+    function executeUAB(instr, param) {
+        switch (instr & 0xFFF) {
+            case 0o6540: uabBinarySimple(instr, param, 'add'); break;
+            case 0o6541: uabBinarySimple(instr, param, 'sub'); break;
+            case 0o6542: uabBinarySimple(instr, param, 'mul'); break;
+            case 0o6543: uabDepositSimple(instr, param); break;
+            case 0o6544: uabBinaryDouble(instr, param, 'add'); break;
+            case 0o6545: uabBinaryDouble(instr, param, 'sub'); break;
+            case 0o6546: uabBinaryDouble(instr, param, 'mul'); break;
+            case 0o6547: uabDepositDouble(instr, param); break;
+            case 0o6550: uabAddFloat(instr, param, false); break;
+            case 0o6551: uabAddFloat(instr, param, true); break;
+            case 0o6552: uabMultiplyFloat(instr, param); break;
+            case 0o6553: uabDepositFloat(instr, param); break;
+            case 0o6554: uabDivideFloat(instr, param); break;
+            case 0o6555: uabFloatToDouble(instr); break;
+            case 0o6556: uabIntegerToFloat(instr); break;
+            default: break;
+        }
+    }
+
+    function doCUAB() {
+        const pa = effectiveInstrAddr();
+        const param = S.memory[pa] & 0xFFF;
+        S.RM = param;
+        S.CP = mask12(S.CP + 1);
+        const pending = UAB.pending;
+        UAB.pending = null;
+        if (pending) executeUAB(pending.instr, param);
+        if (S.armed) scheduleNext();
+    }
+
+    /* =========================================================================
        5. I/O Y PUNTOS X/Y/Z (CPU) y CODEC
        ========================================================================= */
     function handleIO(instr) {
         const op = instr & 0xFFF;
 
         // CORRECCIÓN 3: Si la Unidad de Enlace está apagada, no hay comunicación
-        if (!S.enlacePower) return;
+        if (!S.enlacePower) return false;
+
+        // La UAB se enruta antes del repertorio de periféricos. Con la UAB
+        // conectada, 6551/6552/6554 dejan de ser SIY/POY/PUY.
+        if (S.uabPresent && op >= 0o6540 && op <= 0o6577) {
+            return handleUAB(instr);
+        }
 
         switch (op) {
             // =====================================================================
@@ -3331,7 +3857,7 @@
                     // Imprimir en Consul
                     if (asciiCode !== null && asciiCode !== undefined && asciiCode !== 0) {
                         let c = String.fromCharCode(asciiCode);
-                        ttEnqueue(c);
+                        ttEnqueue(c, true);
                     }
                 }
                 break;
@@ -3440,6 +3966,7 @@
                 }
                 break;
         }
+        return false;
     }
 
     /* =========================================================================
@@ -3526,7 +4053,21 @@
         ttRenderPaper();
     }
 
-    function ttEnqueue(chOrToken) {
+    const ttPulseTimers = new WeakMap();
+    function ttPulseKey(ch) {
+        if (typeof ch !== 'string' || ch.length !== 1) return;
+        const key = ch === '\r' ? 'ENTER' : ch.toUpperCase();
+        const btn = TT_KEY_MAP[key];
+        if (!btn) return;
+        clearTimeout(ttPulseTimers.get(btn));
+        btn.classList.add('cpu-pressed');
+        ttPulseTimers.set(btn, setTimeout(() => {
+            btn.classList.remove('cpu-pressed');
+            ttPulseTimers.delete(btn);
+        }, 150));
+    }
+
+    function ttEnqueue(chOrToken, fromComputer = false) {
         if (CONSUL.isPrinting) {
             clearTimeout(CONSUL.printTimer);
             CONSUL.isPrinting = false;
@@ -3535,6 +4076,7 @@
         const tok = (typeof chOrToken === 'string') ? makePrintToken(chOrToken) : chOrToken;
 
         ttDoPrint(tok);
+        if (fromComputer) ttPulseKey(tok.ch);
         playSound('print');
 
         CONSUL.isPrinting = true;
@@ -4614,6 +5156,14 @@
     if (btnCentral) btnCentral.addEventListener('click', () => { if (S.keyPos === 1) setPower(!S.power); });
     const btnEnlace = document.getElementById('btn-enlace');
     if (btnEnlace) btnEnlace.addEventListener('click', () => { if (S.keyPos === 1) { S.enlacePower = !S.enlacePower; renderAll(); } });
+    const btnUab = document.getElementById('btn-uab');
+    if (btnUab) btnUab.addEventListener('click', () => {
+        // Conmutador de configuración. Si hay un CUAB en curso, la operación
+        // pendiente termina y el cambio se aplica a la instrucción siguiente.
+        S.uabPresent = !S.uabPresent;
+        renderAll();
+        btnUab.blur();
+    });
 
     const ttReadyBtn = document.getElementById('tt-ready-btn');
     if (ttReadyBtn) ttReadyBtn.addEventListener('click', e => {
