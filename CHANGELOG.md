@@ -1,6 +1,195 @@
 # Registro de cambios - CID 201-B
 
-Un archivo por hito. Nunca se sobrescribe el hito anterior.
+Registro acumulativo de hitos y entregas. Cada cierre se anota aquí; no se
+crean archivos `HITO-##.md`. Las versiones publicadas no se sobrescriben.
+
+**Estado actual:** v0.19.1 (`CID201B_19_1.html`), **203/203 pruebas, 954
+comprobaciones, 0 fallos**. Copia publicada `CIDmulatorCID201B.html`
+sincronizada.
+
+## 2026-12-13 - v0.19.1: `LIG 7002` limpia la UAB conectada
+
+- D15: con la UAB conectada, `LIG` (`7002`) aplica la misma limpieza general
+  que `ABLGE` sobre el `AC`, el `RE` y `IE`, además de borrar la interrupción
+  pendiente y poner `EN = 0`. Con la UAB desconectada conserva el estado
+  interno del periférico y solo limpia la pendiente y `EN`.
+- Creado `CID201B_19_1.html` v0.19.1 a partir de `_19`; `_19`, `_18` y `_17`
+  no se modifican. Ayuda interna actualizada: se documenta el alcance de
+  `LIG` y se corrige la nota de `6553`, que la fuente actualizada ya rotula
+  `ABDFL`.
+- Grupo `14-uab.js` ampliado a **38 pruebas y 154 comprobaciones**; banco
+  completo en **203/203 pruebas, 954 comprobaciones, 0 fallos**.
+- Fuente histórica: corregidos los rangos del entero simple, el entero doble y
+  el flotante de triple precisión con notación explícita y límites completos.
+- Actualizados `README.md`, `TEST/README.md`, `TODO.md`, `PLAN-UAB.md` y este
+  registro. La fase 3 sigue solo analizada y documentada, sin implementar.
+
+## 2026-12-13 - Revisión de la fuente histórica de la UAB
+
+- Se revisó la sección «Unidad Aritmética Binaria» de `DOChistorico/CID201B.md`
+  tras su actualización. La tabla ahora rotula `6553` como `ABDFL`, precisa que
+  `ABDVF` no realiza la operación si el divisor es cero y amplía las
+  descripciones de `ABPPI`, `ABLGE`, `ABLRE`, `ABIAO` y `ABMAD`.
+- Confirmado contra la implementación: `ABDFL`, el aborto de `ABDVF` con
+  divisor cero, `ABPPI` como VEA a sí misma, `ABLGE` con `IE ← 0` y `ABLRE`
+  conservando el formato. No se cambió el código ni la versión publicada.
+- `ABIAO` y `ABMAD` siguen diferidas: la nueva redacción no fija qué
+  intercambia `ABIAO` ni de dónde toma `ABMAD` la dirección. `LIG 7002`
+  queda como `PENDIENTE-DOC` (L14).
+- `PLAN-UAB.md`: actualizadas L2, L6/L7, L13/L14, D2, D5, el análisis de fase 3
+  y el anexo A. `TODO.md`: nota de la fuente actualizada.
+
+## 2026-12-13 - UAB fase 2 completa: flotantes y conversiones
+
+- Implementados `6550`-`6556`: `ABSFL`, `ABRFL`, `ABMFL`, `ABDFL`, `ABDVF`,
+  `ABPEN` y `ABNOR`. El flotante de 36 bits sigue D4: mantisa en los bits
+  35-8 (signo en 35, magnitud en 34-8) y exponente en los bits 7-0 (signo en
+  7, magnitud en 6-0), ambos signo-magnitud. En memoria ocupa tres palabras,
+  la baja en la dirección del operando, y detecta el cruce de módulo con el
+  bit 6 de `RE`.
+- D13: los resultados se truncan hacia cero a 27 bits. El overflow enciende
+  el bit 0, carga la trampa y deja el `AC` intacto; el underflow enciende el
+  bit 4, deja `AC = 0` y no es error ni trampa. Formato erróneo, flotante no
+  normalizado y división por cero abortan sin tocar el `AC`. `ABDFL` deposita
+  sin validar la normalización.
+- D14: `ABPEN` trunca la parte entera hacia cero y, si no cabe en 24 bits,
+  avisa y envuelve; `ABNOR` normaliza un entero de 36 bits truncando los bits
+  bajos, sin overflow posible (`E ≤ 36`).
+- Grupo `15-uab-flotantes.js` con **31 pruebas y 109 comprobaciones**; banco
+  completo en **201/201 pruebas, 942 comprobaciones, 0 fallos**.
+- Actualizados la ayuda interna, `README.md`, `TEST/README.md`, `TODO.md`,
+  `PLAN-UAB.md` (D13/D14 y cierre de la fase 2) y este registro. La fase 3
+  queda solo analizada y documentada, sin implementar.
+
+## 2026-12-13 - UAB fase 1 completa: doble precisión
+
+- Implementados `6544`-`6547`: `ABSEN`, `ABREN`, `ABMEM` y `ABDEM` con
+  enteros de 24 bits en complemento a dos. La palabra baja va en la dirección
+  del operando y la alta en la siguiente; el signo es el bit 11 de la alta.
+- Suma, resta y multiplicación envuelven el resultado a 24 bits y encienden
+  overflow si no cabe; `ABDEM` avisa pero deposita los 24 bits bajos, igual
+  que `ABDES`. La lectura y el depósito de dos palabras detectan el cruce de
+  módulo y encienden `RE` bit 6 sin cambiar el `RCD` de la CPU.
+- El formato flotante sigue dando error de contradicción y no altera la
+  memoria ni el `AC`. La trampa se carga con los cinco bits de la instrucción.
+- Grupo `14-uab.js` ampliado a **36 pruebas y 142 comprobaciones**; banco
+  completo en **170/170 pruebas, 833 comprobaciones, 0 fallos**.
+- Actualizados la ayuda interna, `README.md`, `TEST/README.md`, `TODO.md` y
+  este registro. Los flotantes quedan para la fase 2.
+
+## 2026-12-13 - Consul 260: pulsado visual de teclas desde la computadora
+
+- Al imprimir datos enviados por la CPU (`TAP`), el Consul 260 hunde durante
+  150 ms la tecla que corresponde al carácter: letras, dígitos, espacio,
+  tabulador, retorno de carro, avance de línea y retroceso. Usa una clase
+  `cpu-pressed` independiente de la pulsación física y del ratón, y un
+  temporizador por tecla para no cortar pulsaciones rápidas.
+- La escritura local (`ttSendChar`) no dispara este efecto: la tecla ya se
+  hunde al pulsarla. El cambio se limita a la ruta de salida de la CPU.
+- La comprobación es manual en el navegador; el banco sigue en **159/159
+  pruebas, 789 comprobaciones, 0 fallos**. Actualizados la ayuda interna,
+  `README.md` y `TEST/README.md`.
+
+## 2026-12-13 - UAB fase 1A: núcleo, enteros simples y control
+
+- La UAB arranca conectada (`S.uabPresent = true`) y se conecta o
+  desconecta con un botón **UAB** en la barra de estado, situado a la derecha
+  del botón del CODEC. El botón no muestra `ON`/`OFF`: su aspecto pulsado
+  indica que está conectada. No tiene panel propio. También se retiraron de la
+  barra los campos «Estado» y «Modo de ejecución», incluidos sus valores.
+- Estado propio de la UAB: `AC` de 36 bits (`BigInt`), `RE` de 12 bits,
+  bloqueo de trampa y operación pendiente. Apagar o reiniciar la CPU no borra
+  ese estado.
+- Nuevo ciclo `CUAB`: lee la dirección del operando en la palabra siguiente,
+  ejecuta la operación y avanza el `CP` dos posiciones. `doCM()` no programa
+  el ciclo siguiente cuando `handleIO()` deja `CUAB`.
+- Implementados los enteros de simple precisión `6540`-`6543` (`ABSES`,
+  `ABRES`, `ABMES`, `ABDES`), con extensión de signo, envoltura a 12 bits,
+  overflow y el caso de `ABDES` fuera de rango.
+- Implementado el control `6557`, `6560`-`6570` y `6572`-`6576`: `ABPPI`,
+  `ABLAC`, `ABSNE`, saltos condicionales, `ABLGE`, `ABTRE`, `ABLRE`, `ABCIN`,
+  `ABDIN` y `ABNOP`. `ABLRE` conserva el bit de formato; `ABLGE` limpia todo,
+  desactiva `IE` y no borra la interrupción pendiente.
+- `6544`-`6556` (doble y flotantes) se reconocen y consumen su parámetro como
+  no-op documentado. `ABIAO` y `ABMAD` quedan diferidos y no se anuncian como
+  implementados.
+- El cruce de un operando multi-palabra enciende el bit 6 de `RE` y no cambia
+  el `RCD` de la CPU. Los bits 0-3 encienden el indicador de error y cargan la
+  trampa; el underflow (4) deja `AC` a cero sin indicador ni trampa.
+- Con la UAB conectada, `6551`/`6552`/`6554` son de la UAB y el punto Y queda
+  disponible al desconectarla. Sin `ENLACE`, las instrucciones `65xx` se
+  ignoran.
+- Nuevo grupo `14-uab.js`: **25 pruebas y 98 comprobaciones**. El arnés
+  guarda y restaura `UAB` y admite `BigInt` en los mensajes.
+- Actualizados la ayuda interna, `README.md`, `TEST/README.md` y el plan.
+  Total del banco: **159/159 pruebas, 789 comprobaciones, 0 fallos**.
+
+## 2026-12-13 - Decisiones de la UAB
+
+- Aprobadas D1 (conmutador con la UAB conectada inicialmente), D3 (entero
+  doble con palabra baja primero y signo en el bit 11 de la alta) y D4
+  (mantisa en los 28 bits altos, exponente en los 8 bajos, ambos
+  signo-magnitud).
+- Aprobadas D2 (mapa de `RE`), D6 (resultado ante error), D7 (`IE` e
+  interrupciones) y D8 (ciclo de vida). El underflow (bit 4) deja el `AC` de
+  la UAB a cero, pero no enciende el indicador de error ni carga la trampa;
+  solo los bits 0-3 son errores.
+- D2 fija: 0 overflow, 1 división por cero, 2 flotante no normalizado,
+  3 contradicción de formato, 4 underflow, 5 formato (0 entero, 1 flotante),
+  6 cambio de `RCD` por cruce de módulo, 7-11 trampa con los 5 bits derechos
+  de la instrucción.
+- El cruce de un operando multi-palabra cambia el campo del dato de forma
+  automática dentro de la UAB; el `RCD` de la CPU no cambia. El cruce 7→0
+  envuelve a `0000`.
+- `6553` se documenta como `ABDFL` (depósito flotante), no como el `ABSFL`
+  duplicado del listado histórico.
+- `DOCwork/PLAN-UAB.md` actualizado con las decisiones, las pruebas de
+  underflow y los anexos de `RE` y del formato flotante.
+- Sin cambios en el emulador: sigue v0.17.0, 134/134 (691).
+
+## 2026-12-06 - Plan de desarrollo de la UAB
+
+- Se redacta `DOCwork/PLAN-UAB.md`: alcance, base documental, decisiones
+  abiertas, arquitectura, fases, pruebas, documentación, Git, riesgos y
+  estimación.
+- Decisiones abiertas principales: colisión `6551`/`6552`/`6554` entre el
+  punto Y y `ABRFL`/`ABMFL`/`ABDVF`; orden de palabras de doble precisión;
+  codificación del flotante de 36 bits. `ABIAO` y `ABMAD` quedan diferidos
+  por falta de semántica documentada.
+- `FALTA ALIMENTACIÓN` y `OPERACIÓN ESPECIAL` siguen fuera de alcance.
+- Sin cambios en el emulador: sigue v0.17.0, 134/134 (691).
+
+## 2026-12-06 - Verificación de los 64 autoíndices
+
+- La prueba de módulos se amplió a las **64 celdas** (`0010`–`0017` × 8
+  módulos): 128 comprobaciones que verifican el incremento y el destino dentro
+  del campo de cada módulo.
+- Confirmado contra `DOChistorico/CID201B.md`: ocho autoíndices por módulo,
+  64 en total.
+- Grupo `13-autoindices.js`: **11 pruebas y 173 comprobaciones**.
+- Sin cambios en el emulador: sigue v0.17.0.
+- Total del banco: **134/134 pruebas, 691 comprobaciones, 0 fallos**.
+
+## 2026-11-21 - Pruebas de autoíndices
+
+- Nuevo grupo `13-autoindices.js`: **11 pruebas y 61 comprobaciones** sobre
+  `0010`–`0017`. Cubre acceso directo sin incremento, pre-incremento solo
+  indirecto, envoltura de 12 bits, los ocho índices del módulo 0, límites
+  `0007`/`0020`/`0210`, un índice por cada módulo, `VEA(I)` con `RCI`,
+  `VAS(I)` con origen `RCI` y destino `RNI`, `SUM I`, `ISC I` (índice y
+  operando) e `ISC` directo.
+- Sin cambios en el emulador: sigue v0.17.0.
+- Total del banco: **134/134 pruebas, 579 comprobaciones, 0 fallos**.
+
+## 2026-11-19 - Consolidación documental
+
+- `CHANGELOG.md` pasa a ser el único historial de hitos y entregas.
+- Se completó la historia anterior a v0.11.0 con la información conservada de
+  `CID201B_10.html`, el snapshot `[9fOKOKOK]` y `ANALISIS-v10.md`.
+- Se retiraron las enumeraciones de hitos de `TODO.md`, `TEST/README.md` y los
+  análisis; queda el estado actual y el historial en este documento.
+- Se eliminaron los archivos `DOCwork/HITO-11.md` a `DOCwork/HITO-17.md`.
+- Sin cambios en el emulador: se mantiene v0.17.0, 123/123 (518).
 
 ## v0.17.0 - `CID201B_17.html` (2026-11-16)
 
@@ -40,6 +229,10 @@ Un archivo por hito. Nunca se sobrescribe el hito anterior.
   `7600 → 7140 → 5210 → 7140`.
 - **Variables de ALM**: `ALMdir` y `ALMstate` pasan de `7663`/`7664` a
   `7772`/`7773` para dejar sitio a la llamada `VAS display` de REC.
+- **Teclas del CODEC programables**: las teclas solo encienden su indicador
+  (`ID` para dígitos, `IS`, `IF`, `IB`, `IA`, `IR`); el programa los consulta
+  con `SID`…`SIR` y los limpia con `LID`…`LIR`. La corrección de REC está en el
+  monitor, no en `codecPressControl`, que sigue limitándose a encender `IR`.
 - Fuente, `.lst`, `.len1`, `.lstb` y listado regenerados con `asm201b.py`; las
   128 palabras del `.lstb` coinciden con la demo precargada.
 
@@ -58,10 +251,18 @@ Un archivo por hito. Nunca se sobrescribe el hito anterior.
   del banco es `_17`.
 - Documentación corregida: `README.md`, `DOChistorico/CID201B.md`,
   `DOChistorico/CID201B.extract.txt`, `DOCwork/ANALISIS-direccionamiento-201B.md`,
-  `DOCwork/TODO.md`, `TEST/README.md` y `DOCwork/HITO-17.md`.
+  `DOCwork/TODO.md` y `TEST/README.md`.
 - Título: v0.17.0.
 - `CIDmulatorCID201B.html` (copia publicada) actualizado a la v0.17.0; es
-  idéntico por SHA-256 a `CID201B_17.html`.
+  idéntico por SHA-256 a `CID201B_17.html`
+  (`1069AA722406B9CF3F62A4F8726E62B9C12B5061028A382CA7C0A02CB7F4D880`).
+- **Revisión dentro de la misma entrega:** REC se corrigió en `_17` sin crear
+  `_18`; `_16` y las versiones anteriores quedaron intactas. La copia publicada
+  se resincronizó después de la corrección y también dio 123/123 (518), sin
+  errores de consola.
+- Verificación manual por HTTP: título, pestañas de ayuda, contador de visitas,
+  REC consecutivo y consola sin errores. Vercount no respondió y quedó en
+  «Loading», sin afectar al emulador.
 
 **PENDIENTE-DOC**
 
@@ -97,7 +298,7 @@ Un archivo por hito. Nunca se sobrescribe el hito anterior.
   en `_11`, 77/115 (318).
 - `TEST/emulador-core.js` regenerado con `_16` y `_15`; el archivo por defecto
   del banco es `_16`.
-- `TEST/README.md`, `DOCwork/TODO.md` y `DOCwork/HITO-16.md` actualizados.
+- `TEST/README.md` y `DOCwork/TODO.md` actualizados.
 - `README.md` actualizado: badges v0.16.0 y 115/115, archivo activo `_16`,
   descripción de las pestañas, campo `PROT` y decisiones del hito.
 - Título: v0.16.0.
@@ -147,10 +348,10 @@ Un archivo por hito. Nunca se sobrescribe el hito anterior.
   82/113 (334); en `_11`, 75/113 (312).
 - `TEST/emulador-core.js` regenerado con `_15` y `_14`; el archivo por defecto
   del banco es `_15`.
-- `TEST/README.md`, `DOCwork/TODO.md` y `DOCwork/HITO-15.md` actualizados.
+- `TEST/README.md` y `DOCwork/TODO.md` actualizados.
 - `README.md` actualizado: badges v0.15.0 y 113/113, tabla de saltos con grupos
   OR/AND, sección de control del `EN`, mapa editable, limitaciones y
-  decisiones del hito.
+  decisiones de la entrega.
 - Título: v0.15.0.
 - `CIDmulatorCID201B.html` (copia publicada) actualizado a la v0.15.0; es
   idéntico por SHA-256 a `CID201B_15.html`.
@@ -190,13 +391,14 @@ Un archivo por hito. Nunca se sobrescribe el hito anterior.
 
 - Nuevo grupo `09-ferrita-softreset.js`: 9 pruebas y 89 comprobaciones.
 - Resultado en `_14`: **97/97 pruebas, 400 comprobaciones**, sin errores de
-  consola. En `_13` fallan solo las 9 pruebas del hito 14 (88/97); en `_12`
-  fallan además las 11 del cargador (77/97); en `_11`, las 7 del CODEC (70/97).
+  consola. En `_13` fallan solo las 9 pruebas de ferrita y reset de `_14`
+  (88/97); en `_12` fallan además las 11 del cargador (77/97); en `_11`, las 7
+  del CODEC (70/97).
 - Nuevo `TEST/emulador-core.js` con copias de `_14` y `_13`, generado por
   `DOCwork/tools/build_test_core.py`. `CID201B-tests.html` funciona ahora al
   abrirse directamente como `file://`, sin `NetworkError`, y muestra la etiqueta
   «copia incluida». El botón **Ejecutar** se verificó también en ese modo.
-- `TEST/README.md`, `DOCwork/TODO.md` y `DOCwork/HITO-14.md` actualizados.
+- `TEST/README.md` y `DOCwork/TODO.md` actualizados.
 - Título: v0.14.0.
 - `README.md` reescrito por completo con la estructura y profundidad del README
   de la CID 201-A, usando solo documentación, decisiones e implementación de la
@@ -249,7 +451,7 @@ Un archivo por hito. Nunca se sobrescribe el hito anterior.
 - Resultado en `_13`: **88/88 pruebas, 311 comprobaciones**, sin errores de
   consola. En `_12` pasan los grupos 00–07 y fallan las 11 pruebas del
   cargador (77/88).
-- `TEST/README.md`, `DOCwork/TODO.md` y `DOCwork/HITO-13.md` actualizados.
+- `TEST/README.md` y `DOCwork/TODO.md` actualizados.
 - Título: v0.13.0.
 
 **PENDIENTE-DOC**
@@ -315,7 +517,7 @@ Sin cambios en `CID201B_12.html`.
 - Resultado en `_12`: **77/77 pruebas, 260 comprobaciones**, sin errores de
   consola. En `_11` pasan los grupos 00–06 y fallan las 7 pruebas nuevas del
   CODEC (70/77).
-- `TEST/README.md`, `DOCwork/TODO.md` y `DOCwork/HITO-12.md` actualizados.
+- `TEST/README.md` y `DOCwork/TODO.md` actualizados.
 - Título: v0.12.0.
 
 **PENDIENTE-DOC**
@@ -351,5 +553,32 @@ Sin cambios en `CID201B_12.html`.
 - Ayuda: apartado de direccionamiento indirecto.
 - Título: v0.11.0.
 
-**No incluido** (hitos siguientes): CODEC decimal, cinta del Ricoh, Unidad de
-Enlace y editor de memoria, UAB 65xx, periféricos de alta velocidad.
+**No incluido en v0.11.0** (se completó en entregas posteriores): CODEC
+decimal, cinta del Ricoh, Unidad de Enlace y editor de memoria. Siguen
+pendientes la UAB `65xx` y los periféricos de alta velocidad.
+
+## Hito 10 — `DONE/CID201B_10.html` (2026-11-03)
+
+Archivo base con título `v0.1.0`; la numeración por hito se regularizó a partir
+de `_11`.
+
+- Emulador visualmente completo y ejecutable: palabra de 12 bits, memoria de
+  32 K en 8 campos de 32 páginas, consola física con llave y **CENTRAL**,
+  **ENLACE**, teletipos **Consul** y **Ricoh**, **CODEC**, mapa de memoria y
+  demos *Shift*, *Hola Mundo* y *Última Página*.
+- Secuenciador `CI/CM/CD/CO/CV/INT1/INT2`, autoíndices `0010`–`0017` y vectores
+  de arranque `7775`–`7777`.
+- El análisis de la base (`DOCwork/ANALISIS-v10.md`) detectó defectos de núcleo
+  y periféricos: puente indirecto, `RNI`/`CCIN`, zona de protección, máscara de
+  dígitos del CODEC, cinta del Ricoh, tecla `BACK` muerta y controles sin
+  efecto. Algunos diagnósticos se revisaron después: el puente 5+7 resultó ser
+  el modelo correcto en v0.17.0.
+- Todavía no existía el banco de pruebas externo; se incorporó en `_11`.
+
+## Hitos 1–9 — información no conservada
+
+No se conservan los archivos ni las notas de estas entregas, así que no se
+puede reconstruir su contenido exacto. El único snapshot anterior es
+`DONE/CID201B [9fOKOKOK].html` (2026-10-23). La comparación con `_10` muestra
+una reescritura amplia (unas 2 000 líneas añadidas y 1 800 eliminadas), pero no
+permite separar qué cambió en cada hito. No se añaden detalles no verificados.

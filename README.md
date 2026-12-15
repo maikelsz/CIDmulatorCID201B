@@ -1,14 +1,17 @@
 # CIDmulator-B
 
+
 <p align="center"><img width="1280" src="https://github.com/maikelsz/CIDmulatorCID201B/blob/main/CIDmulator-B_CID201-B_console.png" /></p>
 
 Simulador funcional, en un único archivo HTML/CSS/JS, de la minicomputadora cubana **CID 201-B** (Centro de Investigación Digital, ICID, Cuba, 1973). Reproduce su palabra de 12 bits, la memoria de ferrita modular de hasta 32 Kpalabras, el direccionamiento por campo y página, la consola física, la Unidad de Enlace y los periféricos que el emulador implementa: las teleimpresoras **Consul 260** y **Ricoh 3000**, la consola decimal **CODEC** y los puntos de entrada/salida **X, Y y Z**. Inicia con varios programas de ejemplo precargados.
 
-[![Single File](https://img.shields.io/badge/single--file-HTML%2FCSS%2FJS-brightgreen.svg)](CID201B_17.html)
+
+[![Single File](https://img.shields.io/badge/single--file-HTML%2FCSS%2FJS-brightgreen.svg)](CID201B_19_1.html)
 [![No Dependencies](https://img.shields.io/badge/dependencies-none-brightgreen.svg)]()
 [![Language](https://img.shields.io/badge/lang-ES-blue.svg)](#)
-[![Version](https://img.shields.io/badge/version-v0.17.0-blue.svg)](CID201B_17.html)
-[![Tests](https://img.shields.io/badge/tests-123%2F123-brightgreen.svg)](TEST/CID201B-tests.html)
+[![Version](https://img.shields.io/badge/version-v0.19.1-blue.svg)](CID201B_19_1.html)
+[![Tests](https://img.shields.io/badge/tests-203%2F203-brightgreen.svg)](TEST/CID201B-tests.html)
+
 
 > Un homenaje ejecutable a una de las primeras computadoras diseñadas y fabricadas en América Latina, y a las personas que la concibieron, construyeron y programaron.
 
@@ -38,14 +41,13 @@ Simulador funcional, en un único archivo HTML/CSS/JS, de la minicomputadora cub
 13. [Pruebas](#pruebas)
 14. [Notas técnicas](#notas-técnicas)
 15. [Referencias](#referencias)
+16. [Licencia y agradecimientos](#licencia-y-agradecimientos)
 
 ---
 
 ## Inicio rápido
 
-No requiere instalación ni dependencias. Abre el archivo **`CIDmulatorCID201B.html`** en un navegador moderno (Chrome, Firefox, Edge o Safari). O ir a este vínculo: <https://maikelsz.github.io/CIDmulatorCID201B/CIDmulatorCID201B.html>
-
-Para un video sobre la historia de la computadora: <https://www.youtube.com/watch?v=aP8UjYiDXfo>
+No requiere instalación ni dependencias. Abre el archivo **`CID201B_18.html`** en un navegador moderno (Chrome, Firefox, Edge o Safari). La versión activa es `_18`; las versiones anteriores se conservan intactas en la carpeta del proyecto.
 
 **Primeros pasos recomendados:**
 
@@ -60,7 +62,7 @@ Para un video sobre la historia de la computadora: <https://www.youtube.com/watc
 |---|---|---|
 | **ENA** | `7775 = 0200` | *Shift*: rotación del acumulador |
 | **ENB** | `7776 = 0400` | *Hola Mundo*: impresión en bucle |
-| **ENC** | `7777 = 7600` | Monitor «Última Página» para la consola CODEC01B|
+| **ENC** | `7777 = 7600` | Monitor «Última Página» |
 
 Las teclas **ENA/ENB/ENC** del CODEC usan exactamente los mismos vectores.
 
@@ -83,13 +85,13 @@ El diseño comenzó hacia **1972** y la producción en serie arrancó en **1973*
 | Fabricación | 1973 – 1979 |
 | Unidades | Más de 200 (algunas fuentes: ~250) |
 | Longitud de palabra | 12 bits |
-| Velocidad | 100 000 sumas/s |
+| Reloj / velocidad | 100 000 ciclos/s; ~50 000 sumas (registro + memoria) por segundo |
 | Memoria | Hasta 32 Kpalabras en 8 módulos de ferrita de 4 Kpalabras |
 | Tecnología | DTL al inicio; después TTL de media escala de integración |
 | Direccionamiento | Segmentado-paginado, con indirección, autoindexación y protección |
 | E/S | Unidad de Enlace con canales multiplexor y selector |
 | Sistemas operativos | SCP1, SCP2, SN2, SIDOP-201B, monitor con ensamblador, depurador y editor |
-| Software | LEAL, ENSIMACC, ALGOL, FOCAL, BASIC, FORTRAN, COBOL, LEE, LINCO, LESICA, entre otros |
+| Software | LEAL, ENSIMACC, LALR1, ALGOL, FOCAL, BASIC, FORTRAN, COBOL, LEE, LINCO, LESICA, entre otros |
 | Predecesora | CID 201-A |
 | Sucesora | CID 300/10 |
 
@@ -141,7 +143,7 @@ Consola "Ricoh-3000". Una teleimpresora y terminal de datos hecha en Japón, bas
 
 ### Qué modela este emulador
 
-Este emulador se concentra en la **unidad central**, la **consola de mando**, la **memoria de ferrita**, el **direccionamiento por campo y página**, la **protección**, las **interrupciones** y un subconjunto de periféricos. No reproduce la UAB, la impresora DZM-180, el lector de tarjetas ES-6101, las cintas magnéticas, los minidiscos ni los casetes. Tampoco pretende ser un simulador ciclo a ciclo del hardware original: reproduce el **coste** y la **secuencia** de los ciclos, no los turnos del reloj.
+Este emulador se concentra en la **unidad central**, la **consola de mando**, la **memoria de ferrita**, el **direccionamiento por campo y página**, la **protección**, las **interrupciones**, la **UAB** (enteros, flotantes, conversiones y control) y un subconjunto de periféricos. No reproduce la impresora DZM-180, el lector de tarjetas ES-6101, las cintas magnéticas, los minidiscos ni los casetes. Tampoco pretende ser un simulador ciclo a ciclo del hardware original: reproduce el **coste** y la **secuencia** de los ciclos, no los turnos del reloj.
 
 ---
 
@@ -222,7 +224,7 @@ El interruptor **COMPUTAD** tiene tres posiciones:
 - **Media:** acepta interrupciones solo si el programa las habilitó con `CIN`.
 - **Inferior:** no acepta interrupciones.
 
-Las instrucciones `CIN` (`7660`) y `DIN` (`7650`) habilitan y deshabilitan las interrupciones. `LIG` (`7002`) también limpia la interrupción pendiente.
+Las instrucciones `CIN` (`7660`) y `DIN` (`7650`) habilitan y deshabilitan las interrupciones. `LIG` (`7002`) también limpia la interrupción pendiente; con la UAB conectada, además limpia su `AC`, su `RE` y `IE` como `ABLGE`.
 
 > **Limitación:** los interruptores **FALTA ALIMENTACIÓN** y la lámpara **OPERACIÓN ESPECIAL** están presentes en el panel, pero no están cableados a ningún comportamiento. La función `triggerPowerFailure()` existe, pero no se invoca desde la interfaz.
 
@@ -236,10 +238,8 @@ La barra inferior muestra, de izquierda a derecha:
 4. `SW`, con el valor de los 12 interruptores.
 5. `Ciclo`, con el ciclo actual o `AD` cuando la máquina no está armada.
 6. `PROT`, `CAM` y `ZON`.
-7. `Modo`: `CONTINUO`, `CICLO` o `PASO`.
-8. `Vel`: botones `1`, `10`, `100` y `MAX`, con la velocidad efectiva.
-9. `Estado`: `APAGADO`, `ALTO (AD)`, `ALTO (AP)` o `EJECUTA`.
-10. Iconos de **cargar `.lstb`**, **Ricoh**, **Consul**, **CODEC**, **mapa de memoria** y **ayuda**.
+7. `Vel`: botones `1`, `10`, `100` y `MAX`, con la velocidad efectiva.
+8. Iconos de **cargar `.lstb`**, **Ricoh**, **Consul**, **CODEC**, **UAB**, **mapa de memoria** y **ayuda**.
 
 `AD` y `AP` son **tipos de alto**, no ciclos normales. Por eso la barra muestra `Ciclo: AD` cuando la máquina está detenida y `CI`, `CM`, `CD`, `CO`, `CV`, `INT1` o `INT2` cuando está armada.
 
@@ -438,7 +438,7 @@ Se combinan mediante OR de sus códigos. El orden de ejecución del núcleo es: 
 |---|---|---|
 | `7000` | **NOP** | Sin operación |
 | `7001` | **ORI** | `AC ← AC \| interruptores` |
-| `7002` | **LIG** | Limpia la interrupción pendiente y pone `EN = 0` |
+| `7002` | **LIG** | Limpia la interrupción pendiente y pone `EN = 0`; con la UAB conectada limpia además `AC`, `RE` e `IE` como `ABLGE` |
 | `7004` | **IAC** | `AC ← AC + 1`; si hay desbordamiento, `EN = 1` |
 | `7010` | **CAC** | `AC ← ~AC` |
 | `7020` | **CEN** | `EN ← ~EN` |
@@ -591,15 +591,28 @@ memoria. El programa las consulta con `SID`, `SIS`, `SIF`, `SIB`, `SIA` y
 
 Cada punto tiene un interruptor de tres posiciones: `0` usa el indicador interno, `1` usa la señal externa y `2` fuerza cero.
 
+> Con la UAB conectada (valor inicial), `6551`, `6552` y `6554` pertenecen a la UAB y el punto Y no está disponible. Para usar `SIY`, `POY` y `PUY`, desconecta la UAB con el interruptor **UAB** de la barra de estado.
+
 #### Unidad Aritmética Binaria
 
-El grupo `65xx` de la **UAB** **no está implementado**. El núcleo usa `6551`, `6552` y `6554` para el punto Y, no para las instrucciones `ABRFL`, `ABMFL` y `ABDVF` de la UAB. Las instrucciones `ABIAO`, `ABPPI`, `ABSNE`, `ABSNC`, `ABSSN`, `ABSNN`, `ABSNP`, `ABSSP`, `ABLRE`, `ABCIN`, `ABDIN` y `ABMAD` quedan pendientes.
+La **UAB** queda completa en la versión 0.19.1 con las **fases 1 y 2**: enteros de simple y doble precisión, flotantes de 36 bits, conversiones y repertorio de control. La versión 0.19.1 incorpora D15: `LIG` (`7002`) limpia la UAB como `ABLGE` cuando el periférico está conectado. `ABIAO` (`6571`) y `ABMAD` (`6577`) se reconocen sin efecto hasta que exista semántica documentada.
+
+- **Conexión:** botón **UAB** en la barra de estado (pulsado = conectada), conectada al arrancar. No tiene panel propio. Sin **ENLACE** las instrucciones `65xx` se ignoran. Apagar o reiniciar la CPU no borra el `AC` ni el `RE` de la UAB.
+- **`LIG 7002`:** con la UAB conectada, limpia la interrupción pendiente, pone `EN = 0` y deja `AC = 0`, `RE = 0` e `IE = 0`, como `ABLGE`. Con la UAB desconectada solo limpia la pendiente y `EN`, y conserva el estado interno del periférico.
+- **Operando:** la dirección de 12 bits va en la palabra **siguiente** a la instrucción; el **RCD** de la CPU selecciona el módulo. La UAB lee o escribe direcciones absolutas consecutivas y detecta el cruce de módulo con el bit 6 de `RE`; el `RCD` de la CPU no cambia.
+- **Precisión simple:** entero de 12 bits con signo (`-2048 ≤ X ≤ 2047`), extendido con signo al `AC` de 36 bits. El resultado se envuelve a 12 bits y enciende overflow si no cabe.
+- **Precisión doble:** entero de 24 bits con signo (`-8388608 ≤ X ≤ 8388607`). La palabra baja va en la dirección del operando y la alta en la siguiente; el signo es el bit 11 de la palabra alta. El resultado se envuelve a 24 bits y enciende overflow si no cabe.
+- **Flotante de 36 bits:** mantisa en los bits 35-8 (signo en 35, magnitud en 34-8) y exponente en los bits 7-0 (signo en 7, magnitud en 6-0), ambos signo-magnitud. El valor es `(-1)^s · (M / 2^27) · 2^E`, con `-127 ≤ E ≤ 127`; el mínimo normalizado es `2^-128` y el cero canónico es `AC = 0`. En memoria ocupa tres palabras, la baja en la dirección del operando. Los resultados se truncan hacia cero a 27 bits; el overflow deja el `AC` intacto y el underflow lo pone a cero sin ser error.
+- **Conversiones:** `ABPEN` extrae la parte entera del flotante hacia un entero doble, truncando hacia cero y avisando si no cabe en 24 bits; `ABNOR` normaliza un entero de 36 bits a flotante, truncando los bits bajos.
+- **`RE` (12 bits):** `0` overflow, `1` división por cero, `2` flotante no normalizado, `3` contradicción de formato, `4` underflow (AC de la UAB a 0, sin indicador de error), `5` formato (`0` entero, `1` flotante), `6` cambio de `RCD` por cruce de módulo, `7`-`11` trampa con los cinco bits derechos de la instrucción. Los bits `0`-`3` encienden el indicador de error y cargan la trampa; esta queda bloqueada hasta `ABLRE` o `ABLGE`.
+- **Repertorio activo:** `6540` ABSES, `6541` ABRES, `6542` ABMES, `6543` ABDES, `6544` ABSEN, `6545` ABREN, `6546` ABMEM, `6547` ABDEM, `6550` ABSFL, `6551` ABRFL, `6552` ABMFL, `6553` ABDFL, `6554` ABDVF, `6555` ABPEN y `6556` ABNOR; `6557` ABPPI, `6560` ABLAC, `6561` ABSNE, `6562`-`6567` saltos condicionales, `6570` ABLGE, `6572` ABTRE, `6573` ABLRE, `6574` ABCIN, `6575` ABDIN y `6576` ABNOP.
+- **Pendiente:** `ABIAO` y `ABMAD`.
 
 ---
 
 ## Ciclos de máquina
 
-El núcleo reproduce siete ciclos internos:
+El núcleo reproduce ocho ciclos internos:
 
 | Ciclo | Nombre | Comportamiento |
 |---|---|---|
@@ -608,6 +621,7 @@ El núcleo reproduce siete ciclos internos:
 | **CD** | Ciclo de Dirección | Resuelve el puente indirecto y comprueba la protección |
 | **CO** | Ciclo de Operación | Ejecuta la operación IRM |
 | **CV** | Ciclo «Ir a» | Carga el `CP` con la dirección de un salto |
+| **CUAB** | Ciclo de la UAB | Lee la palabra de dirección siguiente y ejecuta la operación con parámetro |
 | **INT1** | Interrupción 1 | Guarda el `CP` en `[RCI:7775]` y `RVI ← RCI` |
 | **INT2** | Interrupción 2 | Salta a `7776` en el campo activo |
 
@@ -630,6 +644,7 @@ Panel de teleimpresora con teclado y impresora.
 - **Alfabetos:** latino y cirílico.
 - **Indicadores:** `IL` (lectura), `IP` (impresión), `IF` (fin de línea), `IE` (error), `IT` (tecla).
 - **Controles:** `LOCAL`/`COMPUTER`, `LAT`/`RUS`, `ВР`/`НР` (registro superior/inferior), cinta roja/negra, tabulador, sonido, `DVE`, `INT` y `ATT`.
+- **Teclas:** cuando la computadora imprime por `TAP`, la tecla correspondiente se hunde brevemente en el teclado, igual que en el Ricoh 3000. La escritura local no usa ese efecto: la tecla se hunde al pulsarla.
 
 En modo **COMPUTER**, las teclas se envían al buffer de entrada de la Unidad de Enlace y activan `IL`. En modo **LOCAL**, se imprimen directamente. El botón **READY** habilita o deshabilita el teclado.
 
@@ -675,7 +690,6 @@ Son tres líneas de entrada/salida digitales de propósito general. El programa 
 
 No están implementados en esta versión:
 
-- **Unidad Aritmética Binaria (UAB)** y su grupo `65xx`.
 - **Impresora DZM-180 / SM-6300**.
 - **Lector de tarjetas ES-6101**.
 - **Lector rápido de cinta FS-751 / FS-1501**.
@@ -779,9 +793,9 @@ El **mapa de memoria** permite navegar por módulos (`0`–`7`) y páginas (`00`
 - Un clic sobre el valor octal abre un campo de edición con el valor actual seleccionado.
 - Se aceptan de 1 a 4 dígitos del `0` al `7`. Un valor con `8`, `9` o más de cuatro dígitos se rechaza, se marca en rojo y no se escribe.
 - **Enter** guarda y pasa a la celda siguiente; **Tab** guarda y avanza; **Esc** cancela. Al llegar al final de un módulo, el editor pasa al módulo siguiente.
-- La máquina debe estar encendida con **CENTRAL** encendido para que funcionen lo periféricos. Si está ejecutando, la edición la detiene en **ALTO DINÁMICO (`AD`)**.
+- La máquina debe estar encendida con **CENTRAL**. Si está ejecutando, la edición la detiene en **ALTO DINÁMICO (`AD`)**.
 
-La **ayuda interna** está organizada en cinco pestañas: **Uso**, **Repertorio**, **Protección**, **UAB** y **Periféricos**. La pestaña **Uso** cubre el encendido, la ejecución, la carga manual, el cargador `.lstb`, el mapa de memoria y las demos. **Repertorio** reúne las tablas de instrucciones y microinstrucciones, con el direccionamiento indirecto corregido. **Protección** explica los patrones `CAMPO`/`ZONA` y el resumen `PROT/CAM/ZON` de la barra de estado. **UAB** documenta el bloque `65xx` y el Registro de Estado, con el aviso de que **no está implementado**. **Periféricos** describe el Consul, el Ricoh, el CODEC y los equipos históricos no simulados.
+La **ayuda interna** está organizada en cinco pestañas: **Uso**, **Repertorio**, **Protección**, **UAB** y **Periféricos**. La pestaña **Uso** cubre el encendido, la ejecución, la carga manual, el cargador `.lstb`, el mapa de memoria y las demos. **Repertorio** reúne las tablas de instrucciones y microinstrucciones, con el direccionamiento indirecto corregido. **Protección** explica los patrones `CAMPO`/`ZONA` y el resumen `PROT/CAM/ZON` de la barra de estado. **UAB** documenta el bloque `65xx`, el Registro de Estado, los formatos entero y flotante, las conversiones y el truncamiento. **Periféricos** describe el Consul, el Ricoh, el CODEC y los equipos históricos no simulados.
 
 El campo **`PROT`** de la barra de estado resume la protección: `PERM`/`PROH`, las tres posiciones de `CAMPO` y las tres de `ZONA`, con `1` = permite, `~` = intermedia y `0` = prohíbe.
 
@@ -797,8 +811,9 @@ El campo **`PROT`** de la barra de estado resume la protección: `PERM`/`PROH`, 
 - **Autoíndices** en `0010`–`0017` de cada módulo, con incremento previo.
 - **Protección** por patrón de campo y zona, con `VIOLMEM` y alto `AD`/`AP`.
 - **Interrupciones** con vectores `7775` y `7776` por campo.
-- **Ciclos** `CI`, `CM`, `CD`, `CO`, `CV`, `INT1` e `INT2`.
+- **Ciclos** `CI`, `CM`, `CD`, `CO`, `CV`, `CUAB`, `INT1` e `INT2`.
 - **E/S** por sondeo, con la Unidad de Enlace como condición.
+- **UAB:** `AC` de 36 bits, `RE` de 12 bits, conmutador de conexión en la barra de estado y fases 1 y 2 (enteros, flotantes, conversiones y control).
 - **Memoria de ferrita:** el apagado y encendido no borra; el reset recarga las demos.
 
 ### Limitaciones conocidas
@@ -806,7 +821,8 @@ El campo **`PROT`** de la barra de estado resume la protección: `PERM`/`PROH`, 
 - **La cinta de entrada del Ricoh** guarda `?` en las celdas cargadas desde archivo; `6004` devuelve siempre `63`. La lectura real de 5/8 canales está pendiente.
 - **El botón DVE** del Consul solo cambia la etiqueta; no hay buffer de cinta de papel.
 - **`FALTA ALIMENTACIÓN`** y **`OPERACIÓN ESPECIAL`** no están cableados.
-- **La UAB** y los periféricos de alta velocidad no están implementados.
+- **La UAB** está implementada en sus fases 1 y 2 (enteros simples y dobles, flotantes de 36 bits, conversiones y control). `ABIAO` y `ABMAD` quedan diferidos.
+- **Los periféricos de alta velocidad** (impresora, tarjetas, cintas, minidiscos) no están implementados.
 - **El mapa de memoria** permite editar celdas, pero no valida la protección `CAMPO`/`ZONA`: escribe directamente en la ferrita.
 - **`TAR`** desplaza `RDP`, no `RFD`; es una decisión provisional.
 - **La tecla `ALT` del CODEC** produce `AD` y la instrucción `ALT` (`7201`) produce `AP`; no hay más diferencias entre ambos altos.
@@ -852,4 +868,6 @@ El emulador es un **único archivo HTML autocontenido** y no usa frameworks ni d
 
 ### Agradecimientos
 
-A los ingenieros y técnicos del **Centro de Investigación Digital (CID)** de Cuba, que diseñaron, construyeron y programaron la CID 201-B entre 1972 y 1979.
+A los ingenieros y técnicos del **Centro de Investigación Digital (CID)** de Cuba, que diseñaron, construyeron y programaron la CID 201-B entre 1972 y 1979, y a las personas que han preservado su documentación, sus fotografías y su memoria.
+
+A los autores de los emuladores y documentación de la familia CID 201, cuyo trabajo hizo posible reconstruir el repertorio, la consola y los periféricos de esta máquina.
